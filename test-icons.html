@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Icons - HgShop</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .test-section {
+            margin: 20px;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .icon-btn, .avatar-btn, .cart-btn {
+            margin: 10px;
+            padding: 10px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-section">
+        <h2>Test Header Icons</h2>
+        <p>Click on the buttons below to test if the event handlers are working:</p>
+        
+        <button id="notifyBtn" class="icon-btn" title="Thông báo">
+            🔔 Notification
+            <span id="notifyBadge" class="badge hidden">0</span>
+            <div id="notifyTooltip" class="notify-tooltip hidden">
+                <div class="notify-tooltip-header">
+                    <h4 style="margin:0">Thông báo</h4>
+                    <button id="markAllRead" class="btn secondary" style="font-size:12px;padding:2px 6px;display:none">Đánh dấu đã đọc</button>
+                </div>
+                <div id="notifyTooltipContent" style="max-height:300px;overflow-y:auto">
+                    <p>Test notification 1</p>
+                    <p>Test notification 2</p>
+                </div>
+            </div>
+        </button>
+        
+        <button id="avatarBtn" class="avatar-btn">
+            👤 Avatar
+        </button>
+        
+        <button id="cartBtn" class="cart-btn" title="Giỏ hàng">
+            🛒 Cart
+            <span id="cartCount">0</span>
+            <div id="cartTooltip" class="cart-tooltip hidden">
+                <div id="cartTooltipContent">Cart content will appear here</div>
+                <div style="text-align:center;padding:8px">
+                    <button id="viewCartBtn" class="btn primary" style="font-size:12px;padding:4px 8px;display:none">Xem giỏ hàng</button>
+                </div>
+            </div>
+        </button>
+    </div>
+    
+    <!-- Account menu (toggle) -->
+    <div id="accountMenu" class="dropdown hidden">
+        <a href="#" class="user-only">Tài khoản của tôi</a>
+        <a href="#" class="user-only">Đơn hàng của tôi</a>
+        <a href="#" class="user-only">Cài đặt tài khoản</a>
+        <button id="logoutBtn" class="link-btn user-only">Đăng xuất</button>
+    </div>
+    
+    <script>
+        // Test event handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Test page loaded');
+            
+            // Notification functionality
+            const notifyBtn = document.getElementById('notifyBtn');
+            const notifyTooltip = document.getElementById('notifyTooltip');
+            if (notifyBtn && notifyTooltip) {
+                notifyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    notifyTooltip.classList.toggle('hidden');
+                    console.log('Notification button clicked');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!notifyBtn.contains(e.target) && !notifyTooltip.contains(e.target)) {
+                        notifyTooltip.classList.add('hidden');
+                    }
+                });
+            }
+            
+            // Avatar functionality
+            const avatarBtn = document.getElementById('avatarBtn');
+            const accountMenu = document.getElementById('accountMenu');
+            if (avatarBtn && accountMenu) {
+                avatarBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    accountMenu.classList.toggle('hidden');
+                    console.log('Avatar button clicked');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!avatarBtn.contains(e.target) && !accountMenu.contains(e.target)) {
+                        accountMenu.classList.add('hidden');
+                    }
+                });
+            }
+            
+            // Cart functionality
+            const cartBtn = document.getElementById('cartBtn');
+            const cartTooltip = document.getElementById('cartTooltip');
+            if (cartBtn && cartTooltip) {
+                cartBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    cartTooltip.classList.toggle('hidden');
+                    console.log('Cart button clicked');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!cartBtn.contains(e.target) && !cartTooltip.contains(e.target)) {
+                        cartTooltip.classList.add('hidden');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

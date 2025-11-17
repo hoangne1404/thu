@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký - HgShop</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+        import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAEZ0c9W7hhytfZ2iGb2UjBIZ9Ol9v_qsc",
+            authDomain: "test-8c734.firebaseapp.com",
+            databaseURL: "https://test-8c734-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "test-8c734",
+            storageBucket: "test-8c734.firebasestorage.app",
+            messagingSenderId: "1054558285539",
+            appId: "1:1054558285539:web:8db1dbbd2ea3f7cc7f1fd6"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const database = getDatabase(app);
+
+        // Make Firebase objects globally available
+        window.firebaseAuth = auth;
+        window.firebaseDatabase = database;
+
+        // Form submission handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const registerForm = document.getElementById('registerForm');
+            if (registerForm) {
+                registerForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const name = document.getElementById('r_name').value.trim();
+                    const email = document.getElementById('r_email').value.trim();
+                    const phone = document.getElementById('r_phone').value.trim();
+                    const password = document.getElementById('r_password').value;
+                    const confirmPassword = document.getElementById('r_confirm_password').value;
+                    const captchaInput = document.getElementById('captchaInput').value.trim();
+                    
+                    if (!name || !email || !password) {
+                        alert('Vui lòng điền đầy đủ thông tin!');
+                        return;
+                    }
+                    
+                    if (password !== confirmPassword) {
+                        alert('Mật khẩu xác nhận không khớp!');
+                        return;
+                    }
+                    
+                    if (password.length < 6) {
+                        alert('Mật khẩu phải có ít nhất 6 ký tự!');
+                        return;
+                    }
+                    
+                    // Check CAPTCHA
+                    const currentCaptcha = typeof window.getCurrentCaptcha === 'function' ? window.getCurrentCaptcha() : '';
+                    if (!captchaInput || captchaInput.toLowerCase() !== currentCaptcha.toLowerCase()) {
+                        alert('Mã CAPTCHA không đúng!');
+                        if (window.refreshCaptcha) window.refreshCaptcha();
+                        return;
+                    }
+                    
+                    try {
+                        // Create user account
+                        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                        const user = userCredential.user;
+                        
+                        // Update user profile
+                        await updateProfile(user, {
+                            displayName: name
+                        });
+                        
+                        // Save user data to database
+                        const userProfile = {
+                            name: name,
+                            email: email,
+                            phone: phone || '',
+                            role: 'user',
+                            createdAt: new Date().toISOString(),
+                            lastLogin: new Date().toISOString()
+                        };
+                        
+                        await set(ref(database, 'users/' + user.uid), userProfile);
+                        
+                        // Save to localStorage
+                        localStorage.setItem('currentUser', JSON.stringify({
+                            uid: user.uid,
+                            ...userProfile
+                        }));
+                        
+                        alert('Đăng ký thành công!');
+                        
+                        // Redirect to home page
+                        setTimeout(() => {
+                            window.location.href = 'index.html';
+                        }, 1000);
+                    } catch (error) {
+                        console.error('Registration error:', error);
+                        let errorMessage = 'Lỗi đăng ký: ' + error.message;
+                        
+                        switch (error.code) {
+                            case 'auth/email-already-in-use':
+                                errorMessage = 'Email đã được sử dụng!';
+                                break;
+                            case 'auth/weak-password':
+                                errorMessage = 'Mật khẩu quá yếu!';
+                                break;
+                            case 'auth/invalid-email':
+                                errorMessage = 'Email không hợp lệ!';
+                                break;
+                            default:
+                                // Handle API key error specifically
+                                if (error.code === 'auth/invalid-api-key') {
+                                    errorMessage = 'Cấu hình Firebase không hợp lệ. Vui lòng kiểm tra lại API key!';
+                                }
+                        }
+                        
+                        alert(errorMessage);
+                    }
+                });
+            }
+        });
+    </script>
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <!-- Register Form (Full Width) -->
+        <div class="auth-card-full">
+            <div class="auth-header">
+                <h1 class="auth-title">Đăng ký</h1>
+                <p class="auth-subtitle">Điền thông tin để tạo tài khoản</p>
+            </div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="r_name" class="form-label">Họ và tên</label>
+                    <input type="text" id="r_name" class="form-input" placeholder="Nhập họ và tên" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="r_email" class="form-label">Email</label>
+                    <input type="email" id="r_email" class="form-input" placeholder="Nhập email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="r_phone" class="form-label">Số điện thoại</label>
+                    <input type="tel" id="r_phone" class="form-input" placeholder="Nhập số điện thoại">
+                </div>
+
+                <div class="form-group">
+                    <label for="r_password" class="form-label">Mật khẩu</label>
+                    <input type="password" id="r_password" class="form-input" placeholder="Nhập mật khẩu (ít nhất 6 ký tự)" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="r_confirm_password" class="form-label">Xác nhận mật khẩu</label>
+                    <input type="password" id="r_confirm_password" class="form-input" placeholder="Nhập lại mật khẩu" required>
+                </div>
+
+                <!-- CAPTCHA Section -->
+                <div class="form-group">
+                    <label class="form-label">Mã xác nhận</label>
+                    <div class="captcha-container">
+                        <div id="captchaText" class="captcha-text">ABC123</div>
+                        <div class="captcha-buttons">
+                            <button type="button" id="refreshCaptcha" class="captcha-btn" title="Làm mới mã">
+                                🔄
+                            </button>
+                            <button type="button" id="voiceCaptcha" class="captcha-btn" title="Đọc mã CAPTCHA">
+                                🔊
+                            </button>
+                        </div>
+                    </div>
+                    <input type="text" id="captchaInput" class="form-input" placeholder="Nhập mã xác nhận" required>
+                </div>
+
+                <button type="submit" class="btn primary auth-btn">Đăng ký</button>
+            </form>
+
+            <div class="auth-links">
+                <p class="muted">Đã có tài khoản? 
+                    <a href="login.html">Đăng nhập ngay</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="captcha.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.initCaptcha) {
+                window.initCaptcha();
+            }
+        });
+    </script>
+</body>
+</html>

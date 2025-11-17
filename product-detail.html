@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chi tiết sản phẩm - HgShop</title>
+  <link rel="stylesheet" href="style.css" />
+  
+  <!-- Firebase -->
+  <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+      import { getAuth } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+      import { getDatabase } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js";
+
+      // Firebase configuration
+      const firebaseConfig = {
+          apiKey: "AIzaSyAEZ0c9W7hhytfZ2iGb2UjBIZ9Ol9v_qsc",
+          authDomain: "test-8c734.firebaseapp.com",
+          databaseURL: "https://test-8c734-default-rtdb.asia-southeast1.firebasedatabase.app",
+          projectId: "test-8c734",
+          storageBucket: "test-8c734.firebasestorage.app",
+          messagingSenderId: "1054558285539",
+          appId: "1:1054558285539:web:8db1dbbd2ea3f7cc7f1fd6"
+      };
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const database = getDatabase(app);
+
+      // Make Firebase objects globally available
+      window.firebaseAuth = auth;
+      window.firebaseDatabase = database;
+  </script>
+  
+  <script defer src="auth.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;">
+        <div class="logo-text-wrap">
+          <div class="logo-text">
+            <span class="logo-h">H</span><span class="logo-g">g</span><span class="logo-shop">Shop</span>
+          </div>
+          <div class="logo-sub">Linh kiện & Laptop</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="center-actions">
+      <div class="search-container">
+        <div class="search">
+          <input id="searchInput" placeholder="Tìm kiếm sản phẩm..." />
+          <button id="searchBtn" class="search-btn">🔍</button>
+        </div>
+        <div id="searchResults" class="search-results hidden"></div>
+      </div>
+    </div>
+
+    <div class="right-actions">
+      <button id="notifyBtn" class="icon-btn">🔔<span id="notifyBadge" class="badge hidden">0</span></button>
+      <button id="avatarBtn" class="avatar-btn">
+        <img id="avatarIcon" src="images/default-avatar.png" class="avatar" alt="avatar"/>
+      </button>
+      <button id="cartBtn" class="cart-btn">🛒 <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <!-- Account menu (toggle) -->
+  <div id="accountMenu" class="dropdown hidden">
+    <a href="account.html">Tài khoản của tôi</a>
+    <a href="account.html#orders">Đơn hàng của tôi</a>
+    <a href="account.html#settings">Cài đặt tài khoản</a>
+    <button id="logoutBtn" class="link-btn">Đăng xuất</button>
+  </div>
+
+  <main class="container narrow">
+    <div id="productDetail" class="card">
+      <!-- Nội dung sẽ được điền bằng JavaScript -->
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div>© 2025 HgShop</div>
+    <div>contact@hgshop.vn | 0343867095</div>
+  </footer>
+
+  <!-- Cart sidebar -->
+  <aside id="cartSidebar" class="cart-sidebar hidden">
+    <div class="cart-header">
+      <h3>Giỏ hàng</h3>
+      <button id="closeCart" class="icon-btn">✖</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-footer">
+      <div>Tổng: <strong id="cartTotal">0đ</strong></div>
+      <div style="display:flex;gap:8px">
+        <button id="toCheckout" class="primary">Thanh toán</button>
+        <a href="account.html#orders" class="secondary">Đơn hàng</a>
+      </div>
+    </div>
+  </aside>
+  <div id="overlay" class="overlay hidden"></div>
+
+  <script>
+    // Đợi cho DOM load hoàn toàn và script.js đã chạy
+    document.addEventListener('DOMContentLoaded', function() {
+      // Lấy ID sản phẩm từ URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const productId = parseInt(urlParams.get('id'));
+
+      // Kiểm tra nếu window.PRODUCTS đã được tải
+      if (typeof window.PRODUCTS === 'undefined') {
+        // Nếu chưa, thử lại sau 100ms
+        setTimeout(loadProductDetail, 100);
+      } else {
+        loadProductDetail();
+      }
+
+      // Hàm mua ngay
+      window.buyNow = function(productId) {
+        // Thêm sản phẩm vào giỏ hàng
+        window.addToCart(productId);
+        
+        // Chuyển đến trang thanh toán
+        setTimeout(() => {
+          window.location.href = 'checkout.html';
+        }, 500);
+      };
+
+      // Hàm hiển thị form đánh giá
+      window.showReviewForm = function() {
+        const cur = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        if (!cur) {
+          alert('Vui lòng đăng nhập để đánh giá sản phẩm');
+          window.location.href = 'login.html';
+          return;
+        }
+
+        // Kiểm tra xem người dùng đã mua sản phẩm này và đơn hàng đã hoàn thành chưa
+        // Trong thực tế, sẽ kiểm tra từ Firebase
+        const hasPurchasedAndCompleted = true; // For demo purposes
+
+        if (!hasPurchasedAndCompleted) {
+          alert('Chỉ khách hàng đã mua và nhận hàng sản phẩm này mới có thể đánh giá.');
+          return;
+        }
+
+        // Tạo modal đánh giá
+        const modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.innerHTML = `
+          <div class="modal-content" style="max-width: 500px; width: 90%;">
+            <div class="modal-header">
+              <h3>Đánh giá sản phẩm</h3>
+              <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+              <div class="form-group">
+                <label>Đánh giá của bạn:</label>
+                <div id="ratingStars" style="font-size: 36px; color: #ccc; cursor: pointer; user-select: none;">
+                  <span data-rating="1">☆</span>
+                  <span data-rating="2">☆</span>
+                  <span data-rating="3">☆</span>
+                  <span data-rating="4">☆</span>
+                  <span data-rating="5">☆</span>
+                </div>
+                <input type="hidden" id="selectedRating" value="0">
+              </div>
+              
+              <div class="form-group">
+                <label for="reviewComment">Nhận xét:</label>
+                <textarea id="reviewComment" class="form-control" rows="4" placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm này..."></textarea>
+              </div>
+              
+              <div class="form-group">
+                <button id="submitReview" class="btn primary" style="width: 100%;">Gửi đánh giá</button>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        document.body.appendChild(modal);
+        
+        // Xử lý chọn sao đánh giá
+        const stars = modal.querySelectorAll('#ratingStars span');
+        stars.forEach(star => {
+          star.addEventListener('click', function() {
+            const rating = parseInt(this.getAttribute('data-rating'));
+            document.getElementById('selectedRating').value = rating;
+            
+            stars.forEach((s, index) => {
+              s.textContent = index < rating ? '★' : '☆';
+              s.style.color = index < rating ? '#ffa500' : '#ccc';
+            });
+          });
+          
+          // Hiệu ứng hover
+          star.addEventListener('mouseenter', function() {
+            const rating = parseInt(this.getAttribute('data-rating'));
+            stars.forEach((s, index) => {
+              s.style.color = index < rating ? '#ffa500' : '#ccc';
+            });
+          });
+        });
+        
+        // Reset màu khi rời khỏi khu vực đánh giá
+        const ratingStars = document.getElementById('ratingStars');
+        ratingStars.addEventListener('mouseleave', function() {
+          const selectedRating = parseInt(document.getElementById('selectedRating').value);
+          stars.forEach((s, index) => {
+            s.textContent = index < selectedRating ? '★' : '☆';
+            s.style.color = index < selectedRating ? '#ffa500' : '#ccc';
+          });
+        });
+        
+        // Xử lý đóng modal
+        const closeBtn = modal.querySelector('.close');
+        closeBtn.onclick = () => {
+          document.body.removeChild(modal);
+        };
+        
+        // Đóng modal khi click ngoài nội dung
+        modal.onclick = function(event) {
+          if (event.target === modal) {
+            document.body.removeChild(modal);
+          }
+        };
+        
+        // Xử lý gửi đánh giá
+        document.getElementById('submitReview').onclick = async function() {
+          const rating = parseInt(document.getElementById('selectedRating').value);
+          const comment = document.getElementById('reviewComment').value.trim();
+          
+          if (rating === 0) {
+            alert('Vui lòng chọn số sao đánh giá');
+            return;
+          }
+          
+          if (!comment) {
+            alert('Vui lòng nhập nhận xét');
+            return;
+          }
+          
+          try {
+            // Lưu đánh giá vào Firebase
+            if (window.firebaseDatabase) {
+              const { ref, push } = await import("https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js");
+              
+              const reviewData = {
+                userId: cur.uid,
+                userName: cur.name || 'Ẩn danh',
+                rating: rating,
+                comment: comment,
+                date: new Date().toISOString(),
+                productId: productId
+              };
+              
+              // Thêm đánh giá vào node reviews/productId
+              await push(ref(window.firebaseDatabase, 'reviews/' + productId), reviewData);
+              
+              // Đóng modal và thông báo
+              document.body.removeChild(modal);
+              alert('Cảm ơn bạn đã đánh giá sản phẩm!');
+              
+              // Reload trang để hiển thị đánh giá mới
+              setTimeout(() => {
+                location.reload();
+              }, 500);
+            }
+          } catch (error) {
+            console.error('Error submitting review:', error);
+            alert('Có lỗi xảy ra khi gửi đánh giá. Vui lòng thử lại.');
+          }
+        };
+      };
+
+      // Hàm tải chi tiết sản phẩm
+      async function loadProductDetail() {
+        const productDetail = document.getElementById('productDetail');
+        if (!productDetail) return;
+
+        try {
+          // Load product from Firebase
+          if (window.firebaseDatabase) {
+            const { ref, get, onValue } = await import("https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js");
+            
+            // Set up real-time listener for product
+            const productRef = ref(window.firebaseDatabase, 'products/' + productId);
+            onValue(productRef, async (productSnapshot) => {
+              const product = productSnapshot.val();
+              
+              if (!product) {
+                productDetail.innerHTML = '<p>Sản phẩm không tồn tại</p>';
+                return;
+              }
+
+              // Set up real-time listener for reviews
+              const reviewsRef = ref(window.firebaseDatabase, 'reviews/' + productId);
+              onValue(reviewsRef, (reviewsSnapshot) => {
+                const productReviews = reviewsSnapshot.val() ? Object.values(reviewsSnapshot.val()) : [];
+                
+                // Tính điểm đánh giá trung bình
+                let avgRating = 0;
+                if (productReviews.length > 0) {
+                  const totalRating = productReviews.reduce((sum, review) => sum + review.rating, 0);
+                  avgRating = Math.round(totalRating / productReviews.length * 10) / 10;
+                }
+
+                // Tạo HTML cho chi tiết sản phẩm
+                const detailHTML = `
+                  <div class="product-detail">
+                    <div class="product-images">
+                      <img src="${product.image}" alt="${product.name}" class="main-image" onerror="this.src='images/default-product.png'" />
+                    </div>
+                    
+                    <div class="product-info">
+                      <h1>${product.name}</h1>
+                      <div class="rating">
+                        ${renderStarRating(avgRating)}
+                        <span>(${avgRating}/5 - ${productReviews.length} đánh giá)</span>
+                      </div>
+                      <div class="price">${parseInt(product.price).toLocaleString('vi-VN')}đ</div>
+                      <p class="description">${product.description || 'Chưa có mô tả chi tiết cho sản phẩm này.'}</p>
+                      
+                      <!-- Hiển thị thông số kỹ thuật nếu có -->
+                      ${product.specifications && product.specifications.length > 0 ? `
+                        <div class="specifications">
+                          <h3>Thông số kỹ thuật</h3>
+                          <ul>
+                            ${product.specifications.map(spec => `<li>${spec}</li>`).join('')}
+                          </ul>
+                        </div>
+                      ` : ''}
+                      
+                      <div class="actions">
+                        <button class="btn primary" onclick="window.addToCart(${product.id})">Thêm vào giỏ</button>
+                        <button class="btn secondary" onclick="window.buyNow(${product.id})">Mua ngay</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="product-reviews">
+                    <h3>Đánh giá sản phẩm</h3>
+                    <button class="btn secondary" onclick="window.showReviewForm()" style="margin-bottom: 16px;">Viết đánh giá</button>
+                    
+                    ${productReviews.length > 0 ? 
+                      productReviews.map(review => `
+                        <div class="review">
+                          <div class="review-header">
+                            <strong>${review.userName || 'Ẩn danh'}</strong>
+                            <span>${new Date(review.date).toLocaleDateString('vi-VN')}</span>
+                          </div>
+                          <div class="review-rating">
+                            ${renderStarRating(review.rating)}
+                          </div>
+                          <p>${review.comment}</p>
+                        </div>
+                      `).join('') : 
+                      '<p>Chưa có đánh giá nào cho sản phẩm này.</p>'
+                    }
+                  </div>
+                `;
+
+                productDetail.innerHTML = detailHTML;
+              });
+            });
+          }
+        } catch (error) {
+          console.error('Error loading product detail:', error);
+          if (productDetail) {
+            productDetail.innerHTML = '<p>Có lỗi xảy ra khi tải thông tin sản phẩm.</p>';
+          }
+        }
+      }
+      
+      // Helper function to render star rating
+      function renderStarRating(rating) {
+        const fullStars = Math.floor(rating);
+        const hasHalfStar = rating % 1 >= 0.5;
+        const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+        
+        return `
+          <span style="color: #ffa500;">
+            ${'★'.repeat(fullStars)}
+            ${hasHalfStar ? '★' : ''}
+            ${'☆'.repeat(emptyStars)}
+          </span>
+        `;
+      }
+    });
+  </script>
+</body>
+</html>

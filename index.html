@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HgShop - Mua bán linh kiện máy tính, laptop</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+        import { getDatabase } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAEZ0c9W7hhytfZ2iGb2UjBIZ9Ol9v_qsc",
+            authDomain: "test-8c734.firebaseapp.com",
+            databaseURL: "https://test-8c734-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "test-8c734",
+            storageBucket: "test-8c734.firebasestorage.app",
+            messagingSenderId: "1054558285539",
+            appId: "1:1054558285539:web:8db1dbbd2ea3f7cc7f1fd6"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const database = getDatabase(app);
+        
+        // Make Firebase objects globally available
+        window.firebaseApp = app;
+        window.firebaseAuth = auth;
+        window.firebaseDatabase = database;
+        
+        console.log('Firebase initialized successfully');
+    </script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <a href="index.html" class="logo">
+                <div class="logo-text-wrap">
+                    <div class="logo-text">
+                        <span class="logo-h">H</span><span class="logo-g">g</span><span class="logo-shop">Shop</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        
+        <div class="topbar-icons">
+            <button id="notifyBtn" class="icon-btn">
+                <span class="material-icons">notifications</span>
+                <span class="badge">0</span>
+            </button>
+            
+            <button id="cartBtn" class="icon-btn" style="position: relative;">
+                <span class="material-icons">shopping_cart</span>
+                <span id="cartCount" class="badge">0</span>
+            </button>
+            
+            <button id="avatarBtn" class="icon-btn">
+                <img id="avatarIcon" src="images/default-avatar.png" alt="Avatar" class="avatar-icon">
+            </button>
+        </div>
+    </header>
+    
+    <!-- Notification tooltip (toggle) -->
+    <div id="notifyTooltip" class="notify-tooltip hidden">
+        <div class="notify-tooltip-header">
+            <h4>Thông báo</h4>
+            <button class="icon-btn clear-btn">
+                <span class="material-icons">clear</span>
+            </button>
+        </div>
+        <div class="notify-tooltip-content">
+            <!-- Notifications will be loaded here dynamically -->
+            <div class="notify-tooltip-empty">Không có thông báo mới</div>
+        </div>
+    </div>
+    
+    <!-- Account menu (toggle) -->
+    <div id="accountMenu" class="dropdown hidden">
+        <a href="account.html" class="user-only">Cài đặt tài khoản</a>
+        <a href="account.html#orders" class="user-only">Đơn hàng của tôi</a>
+        <a href="seller.html" class="user-only" id="becomeSellerLink" style="display: none;">Trở thành người bán</a>
+        <a href="seller.html" class="user-only" id="shopLink" style="display: none;">Cửa hàng của bạn</a>
+        <button id="logoutBtn" class="link-btn user-only">Đăng xuất</button>
+    </div>
+    
+    <!-- Categories -->
+    <nav class="categories">
+        <button class="cat active" data-cat="all">Tất cả</button>
+        <button class="cat" data-cat="monitor">Màn hình</button>
+        <button class="cat" data-cat="laptop">Laptop & Linh kiện</button>
+        <button class="cat" data-cat="accessories">Phụ kiện</button>
+    </nav>
+    
+    <!-- Main -->
+    <main class="container">
+        <section id="productGrid" class="grid"></section>
+        
+        <!-- Become Seller CTA -->
+        <div id="becomeSellerCTA" class="card" style="margin-top: 20px; text-align: center; display: none;">
+            <h3>Bạn có muốn bán hàng trên HgShop?</h3>
+            <p>Trở thành người bán để có thể đăng bán sản phẩm của bạn</p>
+            <button id="becomeSellerBtn" class="btn primary">Trở thành người bán</button>
+        </div>
+    </main>
+    
+    <!-- Cart sidebar -->
+    <aside id="cartSidebar" class="cart-sidebar hidden">
+        <div class="cart-header">
+            <h3>Giỏ hàng</h3>
+            <button id="closeCart" class="icon-btn">✖</button>
+        </div>
+        <div id="cartItems" class="cart-items"></div>
+        <div class="cart-footer">
+            <div>Tổng: <strong id="cartTotal">0đ</strong></div>
+            <div style="display:flex;gap:8px">
+                <button id="toCheckout" class="btn primary">Thanh toán</button>
+                <a href="account.html#orders" class="btn secondary">Đơn hàng</a>
+            </div>
+        </div>
+    </aside>
+    <div id="overlay" class="overlay hidden"></div>
+    
+    <!-- About / Footer -->
+    <section id="about" class="about-section">
+        <div class="container narrow">
+            <h2>Giới thiệu về HgShop</h2>
+            <p>HgShop là nền tảng mua sắm linh kiện máy tính, laptop và phụ kiện công nghệ chất lượng.</p>
+            <ul>
+                <li>🏠 Địa chỉ: 18 Louis VI, Hoàng Mai, Hoàng Văn Thụ, Hà Nội</li>
+                <li>📞 Số điện thoại: 0353867095</li>
+                <li>👤 Thành viên: nguyennhathoangne@gmail.com</li>
+            </ul>
+            <div class="social-links">
+                <a href="https://www.facebook.com/hvoaanng" target="_blank" class="social-link">📘 Facebook</a>
+                <a href="https://www.instagram.com/hgne1404" target="_blank" class="social-link">📷 Instagram</a>
+            </div>
+        </div>
+    </section>
+    
+    <footer class="footer">
+        <div>© 2025 HgShop</div>
+        <div>nguyennhathoangne@gmail.com | 0353867095</div>
+    </footer>
+    
+    <script src="script.js"></script>
+    <script>
+        // Add event listeners for header icons
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load user data and update UI
+            updateAvatarAndSellerStatus();
+            
+            // Notification button
+            const notifyBtn = document.getElementById('notifyBtn');
+            if (notifyBtn) {
+                notifyBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const notifyTooltip = document.getElementById('notifyTooltip');
+                    if (notifyTooltip) {
+                        notifyTooltip.classList.toggle('hidden');
+                    }
+                });
+            }
+            
+            // Cart button
+            const cartBtn = document.getElementById('cartBtn');
+            if (cartBtn) {
+                cartBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const cartSidebar = document.getElementById('cartSidebar');
+                    const overlay = document.getElementById('overlay');
+                    if (cartSidebar) {
+                        cartSidebar.classList.toggle('hidden');
+                        // Render cart items when opening
+                        if (!cartSidebar.classList.contains('hidden')) {
+                            renderCartItems();
+                        }
+                    }
+                    if (overlay) {
+                        overlay.classList.toggle('hidden');
+                    }
+                });
+            }
+            
+            // Close cart when clicking close button
+            const closeCart = document.getElementById('closeCart');
+            if (closeCart) {
+                closeCart.addEventListener('click', function() {
+                    const cartSidebar = document.getElementById('cartSidebar');
+                    const overlay = document.getElementById('overlay');
+                    if (cartSidebar) {
+                        cartSidebar.classList.add('hidden');
+                    }
+                    if (overlay) {
+                        overlay.classList.add('hidden');
+                    }
+                });
+            }
+            
+            // Close cart when clicking overlay
+            const overlay = document.getElementById('overlay');
+            if (overlay) {
+                overlay.addEventListener('click', function() {
+                    const cartSidebar = document.getElementById('cartSidebar');
+                    if (cartSidebar) {
+                        cartSidebar.classList.add('hidden');
+                    }
+                    overlay.classList.add('hidden');
+                });
+            }
+            
+            // Avatar button
+            const avatarBtn = document.getElementById('avatarBtn');
+            if (avatarBtn) {
+                avatarBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const accountMenu = document.getElementById('accountMenu');
+                    if (accountMenu) {
+                        accountMenu.classList.toggle('hidden');
+                    }
+                });
+            }
+            
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(e) {
+                const notifyTooltip = document.getElementById('notifyTooltip');
+                const accountMenu = document.getElementById('accountMenu');
+                
+                if (notifyBtn && notifyTooltip && !notifyBtn.contains(e.target) && !notifyTooltip.contains(e.target)) {
+                    notifyTooltip.classList.add('hidden');
+                }
+                
+                if (avatarBtn && accountMenu && !avatarBtn.contains(e.target) && !accountMenu.contains(e.target)) {
+                    accountMenu.classList.add('hidden');
+                }
+            });
+            
+            // Initialize logout button
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    if (window.logout) {
+                        window.logout();
+                    } else {
+                        // Fallback to redirect if logout function not available
+                        localStorage.removeItem('currentUser');
+                        if (window.firebaseAuth) {
+                            window.firebaseAuth.signOut().then(() => {
+                                window.location.href = 'login.html';
+                            });
+                        } else {
+                            window.location.href = 'login.html';
+                        }
+                    }
+                });
+            }
+            
+            // Become seller functionality
+            const becomeSellerBtn = document.getElementById('becomeSellerBtn');
+            const becomeSellerLink = document.getElementById('becomeSellerLink');
+            const shopLink = document.getElementById('shopLink');
+            
+            if (becomeSellerBtn) {
+                becomeSellerBtn.addEventListener('click', function() {
+                    window.location.href = 'seller.html';
+                });
+            }
+            
+            if (becomeSellerLink) {
+                becomeSellerLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    window.location.href = 'seller.html';
+                });
+            }
+            
+            if (shopLink) {
+                shopLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    window.location.href = 'seller.html';
+                });
+            }
+            
+            // Ensure dropdown menus are properly positioned
+            const accountMenu = document.getElementById('accountMenu');
+            if (accountMenu) {
+                accountMenu.style.position = 'absolute';
+                accountMenu.style.top = '60px';
+                accountMenu.style.right = '20px';
+                accountMenu.style.zIndex = '1000';
+            }
+            
+            const notifyTooltip = document.getElementById('notifyTooltip');
+            if (notifyTooltip) {
+                notifyTooltip.style.position = 'absolute';
+                notifyTooltip.style.top = '60px';
+                notifyTooltip.style.right = '20px';
+                notifyTooltip.style.zIndex = '1000';
+            }
+            
+            // Listen for product additions
+            window.addEventListener('productAdded', function() {
+                // Re-initialize products to show newly added products
+                if (typeof initProducts === 'function') {
+                    initProducts();
+                }
+            });
+            
+            // Set up real-time cart updates
+            setupRealTimeCartUpdates();
+            
+            // Initialize products with real-time updates
+            if (typeof initProducts === 'function') {
+                initProducts();
+            }
+        });
+        
+        // Function to update avatar and seller status
+        function updateAvatarAndSellerStatus() {
+            const cur = JSON.parse(localStorage.getItem('currentUser') || 'null');
+            const avatarIcon = document.getElementById('avatarIcon');
+            const becomeSellerCTA = document.getElementById('becomeSellerCTA');
+            const becomeSellerLink = document.getElementById('becomeSellerLink');
+            const shopLink = document.getElementById('shopLink');
+            
+            if (cur) {
+                // Update avatar
+                if (cur.avatarData) {
+                    avatarIcon.src = cur.avatarData;
+                } else {
+                    // Use default avatar
+                    avatarIcon.src = 'images/default-avatar.png';
+                }
+                
+                // Show become seller CTA if user is not already a seller
+                if (cur.role === 'seller') {
+                    // User is a seller, show shop link
+                    if (becomeSellerCTA) becomeSellerCTA.style.display = 'none';
+                    if (becomeSellerLink) becomeSellerLink.style.display = 'none';
+                    if (shopLink) shopLink.style.display = 'block';
+                } else if (cur.role === 'admin') {
+                    // User is admin, hide both links
+                    if (becomeSellerCTA) becomeSellerCTA.style.display = 'none';
+                    if (becomeSellerLink) becomeSellerLink.style.display = 'none';
+                    if (shopLink) shopLink.style.display = 'none';
+                } else {
+                    // Regular user, show become seller link
+                    if (becomeSellerCTA) becomeSellerCTA.style.display = 'block';
+                    if (becomeSellerLink) becomeSellerLink.style.display = 'block';
+                    if (shopLink) shopLink.style.display = 'none';
+                }
+            } else {
+                // No user logged in
+                avatarIcon.src = 'images/default-avatar.png';
+                if (becomeSellerCTA) becomeSellerCTA.style.display = 'block';
+                if (becomeSellerLink) becomeSellerLink.style.display = 'block';
+                if (shopLink) shopLink.style.display = 'none';
+            }
+        }
+        
+        // Set up real-time cart updates
+        function setupRealTimeCartUpdates() {
+            // Update cart count in real-time
+            updateCartCount();
+            
+            // Listen for storage changes (cart updates)
+            window.addEventListener('storage', function(e) {
+                if (e.key === 'cart') {
+                    updateCartCount();
+                }
+            });
+            
+            // If Firebase is available, set up real-time listener
+            if (window.firebaseDatabase) {
+                import("https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js").then((firebase) => {
+                    // Set up real-time listener for cart updates
+                    const cartRef = firebase.ref(window.firebaseDatabase, 'carts/' + (JSON.parse(localStorage.getItem('currentUser') || '{}')).uid);
+                    cartRef.on('value', () => {
+                        updateCartCount();
+                    });
+                });
+            }
+        }
+        
+        // Update cart count display
+        function updateCartCount() {
+            const cartCountElement = document.getElementById('cartCount');
+            if (cartCountElement) {
+                const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+                const totalItems = cart.reduce((total, item) => total + (item.qty || 0), 0);
+                cartCountElement.textContent = totalItems;
+            }
+        }
+        
+        // Make updateCartCount globally available
+        window.updateCartCount = updateCartCount;
+        
+        // Render cart items in sidebar
+        function renderCartItems() {
+            const cartItemsElement = document.getElementById('cartItems');
+            const cartTotalElement = document.getElementById('cartTotal');
+            const toCheckoutBtn = document.getElementById('toCheckout');
+            
+            if (!cartItemsElement) return;
+            
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            
+            if (cart.length === 0) {
+                cartItemsElement.innerHTML = '<div class="empty-cart">Giỏ hàng trống</div>';
+                if (cartTotalElement) cartTotalElement.textContent = '0đ';
+                if (toCheckoutBtn) toCheckoutBtn.disabled = true;
+                return;
+            }
+            
+            // Calculate total
+            let total = 0;
+            cart.forEach(item => {
+                total += (item.price || 0) * (item.qty || 0);
+            });
+            
+            // Render cart items
+            cartItemsElement.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-details">
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-price">${parseInt(item.price || 0).toLocaleString('vi-VN')}đ</div>
+                    </div>
+                    <div class="cart-item-quantity">
+                        <button class="qty-btn" onclick="updateCartItem(${item.id}, -1)">-</button>
+                        <span class="qty">${item.qty || 0}</span>
+                        <button class="qty-btn" onclick="updateCartItem(${item.id}, 1)">+</button>
+                    </div>
+                    <div class="cart-item-total">
+                        ${parseInt((item.price || 0) * (item.qty || 0)).toLocaleString('vi-VN')}đ
+                    </div>
+                    <button class="remove-btn" onclick="removeFromCart(${item.id})">✖</button>
+                </div>
+            `).join('');
+            
+            // Update total
+            if (cartTotalElement) {
+                cartTotalElement.textContent = `${parseInt(total).toLocaleString('vi-VN')}đ`;
+            }
+            
+            // Enable checkout button and add event listener
+            if (toCheckoutBtn) {
+                toCheckoutBtn.disabled = false;
+                toCheckoutBtn.onclick = function() {
+                    window.location.href = 'checkout.html';
+                };
+            }
+        }
+        
+        // Update cart item quantity
+        function updateCartItem(productId, change) {
+            let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const itemIndex = cart.findIndex(item => item.id === productId);
+            
+            if (itemIndex >= 0) {
+                cart[itemIndex].qty += change;
+                
+                // Remove item if quantity <= 0
+                if (cart[itemIndex].qty <= 0) {
+                    cart.splice(itemIndex, 1);
+                }
+                
+                // Save updated cart
+                localStorage.setItem('cart', JSON.stringify(cart));
+                
+                // Update UI
+                updateCartCount();
+                renderCartItems();
+            }
+        }
+        
+        // Remove item from cart
+        function removeFromCart(productId) {
+            let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            cart = cart.filter(item => item.id !== productId);
+            
+            // Save updated cart
+            localStorage.setItem('cart', JSON.stringify(cart));
+            
+            // Update UI
+            updateCartCount();
+            renderCartItems();
+        }
+        
+        // Make functions globally available
+        window.renderCartItems = renderCartItems;
+        window.updateCartItem = updateCartItem;
+        window.removeFromCart = removeFromCart;
+    </script>
+</body>
+</html>

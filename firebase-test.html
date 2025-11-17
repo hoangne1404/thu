@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Firebase Connection</title>
+</head>
+<body>
+    <h1>Test Firebase Connection</h1>
+    <button id="testBtn">Test Firebase Write</button>
+    <div id="result"></div>
+
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+        import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js";
+
+        // Firebase configuration (replace with your actual config)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCgGOn892K1f8bnhDn5deXUL8J5e2w_kSI",
+            authDomain: "hgshop-efab1.firebaseapp.com",
+            databaseURL: "https://hgshop-efab1-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "hgshop-efab1",
+            storageBucket: "hgshop-efab1.firebasestorage.app",
+            messagingSenderId: "309007082923",
+            appId: "1:309007082923:web:577b56f11024ed0add1eee"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        document.getElementById('testBtn').addEventListener('click', async function() {
+            try {
+                const testRef = ref(database, 'test/' + Date.now());
+                await set(testRef, {
+                    message: 'Test successful!',
+                    timestamp: new Date().toISOString()
+                });
+                document.getElementById('result').innerHTML = '<p style="color: green;">Firebase write successful!</p>';
+            } catch (error) {
+                console.error('Firebase error:', error);
+                document.getElementById('result').innerHTML = '<p style="color: red;">Firebase error: ' + error.message + '</p>';
+            }
+        });
+    </script>
+</body>
+</html>

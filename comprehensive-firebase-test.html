@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Firebase Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+    </style>
+</head>
+<body>
+    <h1>Comprehensive Firebase Test</h1>
+    
+    <div class="test-section">
+        <h2>Firebase Initialization Test</h2>
+        <button id="initTest">Test Firebase Initialization</button>
+        <div id="initResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Authentication Test</h2>
+        <input type="email" id="testEmail" placeholder="Test email">
+        <input type="password" id="testPassword" placeholder="Test password">
+        <br>
+        <button id="createUser">Create User</button>
+        <button id="signIn">Sign In</button>
+        <button id="signOut">Sign Out</button>
+        <div id="authResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Database Test</h2>
+        <button id="writeData">Write Test Data</button>
+        <button id="readData">Read Test Data</button>
+        <div id="dbResult"></div>
+    </div>
+
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+        import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCgGOn892K1f8bnhDn5deXUL8J5e2w_kSI",
+            authDomain: "hgshop-efab1.firebaseapp.com",
+            databaseURL: "https://hgshop-efab1-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "hgshop-efab1",
+            storageBucket: "hgshop-efab1.firebasestorage.app",
+            messagingSenderId: "309007082923",
+            appId: "1:309007082923:web:577b56f11024ed0add1eee"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const database = getDatabase(app);
+
+        document.getElementById('initTest').addEventListener('click', function() {
+            const resultDiv = document.getElementById('initResult');
+            try {
+                if (app && auth && database) {
+                    resultDiv.innerHTML = '<p class="success">✅ Firebase initialized successfully!</p>';
+                    resultDiv.innerHTML += '<p class="info">App: ' + !!app + '</p>';
+                    resultDiv.innerHTML += '<p class="info">Auth: ' + !!auth + '</p>';
+                    resultDiv.innerHTML += '<p class="info">Database: ' + !!database + '</p>';
+                } else {
+                    resultDiv.innerHTML = '<p class="error">❌ Firebase initialization failed!</p>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">❌ Error: ' + error.message + '</p>';
+            }
+        });
+
+        document.getElementById('createUser').addEventListener('click', async function() {
+            const resultDiv = document.getElementById('authResult');
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+            
+            if (!email || !password) {
+                resultDiv.innerHTML = '<p class="error">Please enter email and password</p>';
+                return;
+            }
+            
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                resultDiv.innerHTML = '<p class="success">✅ User created: ' + userCredential.user.email + '</p>';
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">❌ Auth error: ' + error.message + '</p>';
+            }
+        });
+
+        document.getElementById('signIn').addEventListener('click', async function() {
+            const resultDiv = document.getElementById('authResult');
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+            
+            if (!email || !password) {
+                resultDiv.innerHTML = '<p class="error">Please enter email and password</p>';
+                return;
+            }
+            
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                resultDiv.innerHTML = '<p class="success">✅ Signed in: ' + userCredential.user.email + '</p>';
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">❌ Sign in error: ' + error.message + '</p>';
+            }
+        });
+
+        document.getElementById('signOut').addEventListener('click', async function() {
+            const resultDiv = document.getElementById('authResult');
+            try {
+                await signOut(auth);
+                resultDiv.innerHTML = '<p class="success">✅ Signed out successfully</p>';
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">❌ Sign out error: ' + error.message + '</p>';
+            }
+        });
+
+        document.getElementById('writeData').addEventListener('click', async function() {
+            const resultDiv = document.getElementById('dbResult');
+            const user = auth.currentUser;
+            
+            if (!user) {
+                resultDiv.innerHTML = '<p class="error">Please sign in first</p>';
+                return;
+            }
+            
+            try {
+                const testRef = ref(database, 'test/' + user.uid);
+                await set(testRef, {
+                    message: 'Test data from user: ' + user.email,
+                    timestamp: new Date().toISOString(),
+                    userId: user.uid
+                });
+                resultDiv.innerHTML = '<p class="success">✅ Data written successfully!</p>';
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">❌ Database write error: ' + error.message + '</p>';
+            }
+        });
+
+        document.getElementById('readData').addEventListener('click', async function() {
+            const resultDiv = document.getElementById('dbResult');
+            const user = auth.currentUser;
+            
+            if (!user) {
+                resultDiv.innerHTML = '<p class="error">Please sign in first</p>';
+                return;
+            }
+            
+            try {
+                const testRef = ref(database, 'test/' + user.uid);
+                const snapshot = await get(testRef);
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    resultDiv.innerHTML = '<p class="success">✅ Data read successfully:</p>';
+                    resultDiv.innerHTML += '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                } else {
+                    resultDiv.innerHTML = '<p class="info">No data found</p>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">❌ Database read error: ' + error.message + '</p>';
+            }
+        });
+
+        // Monitor auth state
+        onAuthStateChanged(auth, (user) => {
+            console.log('Auth state changed:', user);
+            if (user) {
+                console.log('User is signed in:', user.email);
+            } else {
+                console.log('No user is signed in');
+            }
+        });
+    </script>
+</body>
+</html>
